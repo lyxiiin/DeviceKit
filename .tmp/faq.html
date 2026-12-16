@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android 蓝牙开发参考 · DeviceKit</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#ffffff; --fg:#1f2329; --muted:#646a73; --line:#e5e6eb;
+  --accent:#0a59f7; --accent-weak:#f0f4ff; --accent-line:#c7d6ff;
+  --code-bg:#f6f7f9; --sidebar:#fafbfc;
+  --amber:#a86600; --amber-bg:#fff8e8; --green:#127a3d; --green-bg:#eefaf2; --red:#c62f21;
+  --tk-kw:#cf222e; --tk-str:#0a3069; --tk-com:#6e7781; --tk-anno:#8250df; --tk-num:#0550ae;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12161c; --fg:#e6e9ee; --muted:#9aa4b2; --line:#262c36;
+    --accent:#6ea8ff; --accent-weak:#182233; --accent-line:#28405f;
+    --code-bg:#171c24; --sidebar:#141920;
+    --amber:#ffc25c; --amber-bg:#241d10; --green:#5fd08a; --green-bg:#11241a; --red:#ff8a7a;
+    --tk-kw:#ff8a80; --tk-str:#a5d6ff; --tk-com:#8b949e; --tk-anno:#d2a8ff; --tk-num:#79c0ff;
+  }
+}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.78 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:"Cascadia Code","JetBrains Mono",Consolas,"SF Mono",monospace}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:40;height:56px;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;padding:0 20px;background:var(--bg);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.logo{width:28px;height:28px;border-radius:8px;color:#fff;display:grid;place-items:center;
+  font-size:12px;letter-spacing:.5px;background:linear-gradient(135deg,#0a59f7,#5b8dff)}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.3px}
+.topbar-meta{font-size:12px;color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:288px minmax(0,1fr);align-items:start}
+.sidebar{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;
+  border-right:1px solid var(--line);background:var(--sidebar);padding:14px 8px 60px}
+.sidebar::-webkit-scrollbar{width:8px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.filter{width:100%;margin:2px 0 12px;padding:7px 10px;font-size:13px;color:var(--fg);
+  background:var(--bg);border:1px solid var(--line);border-radius:7px;outline:none}
+.filter:focus{border-color:var(--accent)}
+.nav-group{margin:14px 0 4px;padding:0 10px;font-size:11px;font-weight:700;
+  letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.nav a{display:block;padding:5px 12px;margin:1px 4px;font-size:13.5px;color:var(--fg);
+  border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.nav a:hover{background:var(--code-bg);text-decoration:none}
+.nav a.active{color:var(--accent);background:var(--accent-weak);
+  border-left-color:var(--accent);font-weight:600}
+.nav a.sub{padding-left:26px;font-size:13px;color:var(--muted)}
+.nav a.sub.active{color:var(--accent)}
+
+main{max-width:920px;margin:0 auto;padding:8px 44px 140px;min-width:0}
+
+/* ---------- cover ---------- */
+.cover{padding:56px 0 36px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--accent);text-transform:uppercase}
+.cover h1{font-size:38px;line-height:1.25;margin:14px 0 12px;letter-spacing:-.5px}
+.cover .sub{font-size:16px;color:var(--muted);margin:0 0 22px;max-width:640px}
+.cover-meta{display:flex;flex-wrap:wrap;gap:8px}
+.cover-meta span{font-size:12.5px;color:var(--muted);background:var(--code-bg);
+  border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+
+/* ---------- headings ---------- */
+h2{font-size:25px;line-height:1.35;margin:60px 0 8px;padding-top:10px;letter-spacing:-.2px}
+h2 .num{color:var(--accent);font-weight:700;margin-right:10px;font-variant-numeric:tabular-nums}
+h3{font-size:18px;margin:34px 0 8px;letter-spacing:-.1px}
+h4{font-size:15px;margin:22px 0 6px}
+.lead{color:var(--muted);margin:0 0 18px;font-size:14.5px}
+p{margin:10px 0}
+ul,ol{margin:10px 0;padding-left:22px}
+li{margin:5px 0}
+h2:first-of-type{border-top:none}
+
+/* ---------- callouts ---------- */
+.note,.warn,.tip{border-left:3px solid var(--accent);background:var(--accent-weak);
+  padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0;font-size:14px}
+.note p:first-child,.warn p:first-child,.tip p:first-child{margin-top:0}
+.note p:last-child,.warn p:last-child,.tip p:last-child{margin-bottom:0}
+.warn{border-left-color:#e2a33b;background:var(--amber-bg)}
+.tip{border-left-color:#2fa957;background:var(--green-bg)}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--bg)}
+th,td{padding:9px 13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap;font-size:13px}
+tr:last-child td{border-bottom:none}
+td code,p code,li code{background:var(--code-bg);border:1px solid var(--line);
+  border-radius:4px;padding:1px 5px;font-size:12.5px;white-space:nowrap}
+table code{white-space:normal}
+
+/* ---------- code ---------- */
+pre{margin:12px 0;background:var(--code-bg);border:1px solid var(--line);
+  border-radius:9px;overflow:auto}
+pre code{display:block;padding:14px 16px;font-size:13px;line-height:1.65;
+  white-space:pre;tab-size:4}
+.k{color:var(--tk-kw)}.s{color:var(--tk-str)}.c{color:var(--tk-com);font-style:italic}
+.a{color:var(--tk-anno)}.n{color:var(--tk-num)}
+pre.diagram{background:transparent;border:1px dashed var(--line);padding:16px;font-size:12.5px;color:var(--muted)}
+
+/* ---------- api card ---------- */
+.api{border:1px solid var(--line);border-radius:11px;margin:20px 0;overflow:hidden;background:var(--bg)}
+.api-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 16px;
+  background:var(--code-bg);border-bottom:1px solid var(--line)}
+.api-name{font-family:"Cascadia Code",Consolas,monospace;font-size:14px;font-weight:700}
+.api-body{padding:4px 16px 14px}
+.api-body h5{margin:16px 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.12em;
+  color:var(--muted);text-transform:uppercase}
+.api-body p{margin:6px 0;font-size:14px}
+.api-body .table-wrap{margin:8px 0}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.api{border-color:var(--accent-line);color:var(--accent);background:var(--accent-weak)}
+.badge.perm{border-color:#e3c07a;color:var(--amber);background:var(--amber-bg)}
+.badge.dep{border-color:#e0a49c;color:var(--red);background:transparent}
+.badge.rt{border-color:#9ecfae;color:var(--green);background:var(--green-bg)}
+
+/* ---------- flow ---------- */
+.flow{list-style:none;padding:0;counter-reset:step;margin:16px 0}
+.flow li{counter-increment:step;position:relative;padding:0 0 18px 44px;margin:0}
+.flow li::before{content:counter(step);position:absolute;left:0;top:1px;width:26px;height:26px;
+  border-radius:50%;background:var(--accent-weak);color:var(--accent);border:1px solid var(--accent-line);
+  display:grid;place-items:center;font-size:12px;font-weight:700}
+.flow li::after{content:"";position:absolute;left:12.5px;top:30px;bottom:0;width:1px;background:var(--line)}
+.flow li:last-child::after{display:none}
+.flow b{display:block;font-size:14px}
+
+/* ---------- misc ---------- */
+#totop{position:fixed;right:22px;bottom:22px;width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:16px;
+  cursor:pointer;display:none;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.10);z-index:50}
+#totop.show{display:grid}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+
+@media (max-width:1024px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  main{padding:8px 20px 100px}
+  .cover h1{font-size:30px}
+}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .topbar,.sidebar,#totop,.filter{display:none!important}
+  .layout{display:block}
+  main{max-width:none;padding:0}
+  h2{break-before:page;border-top:none}
+  .cover{break-after:page}
+  .api,pre,.table-wrap{break-inside:avoid}
+  a{color:inherit}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">BT</span>
+    <div>Android 蓝牙开发参考<small>经典蓝牙 · BLE · API 31+</small></div>
+  </div>
+  <div class="topbar-meta">DeviceKit · docs/09</div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+  <input class="filter" id="filter" type="search" placeholder="筛选目录，例如：写入 / 扫描">
+  <nav class="nav" id="nav">
+    <div class="nav-group">概览</div>
+    <a href="#intro">文档说明</a>
+    <a href="#overview">蓝牙能力概述</a>
+    <a href="#permission">权限与系统前提</a>
+    <a href="#init">初始化与开关</a>
+    <div class="nav-group">开发指南</div>
+    <a href="#classic">经典蓝牙（SPP）</a>
+    <a href="#ble-central">BLE 中心设备</a>
+    <a href="#ble-peripheral">BLE 外围设备</a>
+    <a href="#flow">典型调用流程</a>
+    <div class="nav-group">接口参考</div>
+    <a href="#api-manager">BluetoothManager</a>
+    <a href="#api-adapter">BluetoothAdapter</a>
+    <a href="#api-device">BluetoothDevice</a>
+    <a href="#api-socket">BluetoothSocket / ServerSocket</a>
+    <a href="#api-scanner">BluetoothLeScanner</a>
+    <a href="#api-scanfilter">ScanSettings / ScanFilter</a>
+    <a href="#api-scancallback">ScanCallback</a>
+    <a href="#api-gatt">BluetoothGatt</a>
+    <a href="#api-gattcallback">BluetoothGattCallback</a>
+    <a href="#api-characteristic">GattCharacteristic / Descriptor</a>
+    <a href="#api-gattserver">BluetoothGattServer</a>
+    <div class="nav-group">附录</div>
+    <a href="#faq">版本适配与常见问题</a>
+    <a href="#harmony">与 HarmonyOS 对照</a>
+    <a href="#refs">参考资料</a>
+  </nav>
+</aside>
+
+<main>
+
+<section class="cover" id="top">
+  <div class="kicker">DeviceKit · 技术参考</div>
+  <h1>Android 蓝牙开发参考</h1>
+  <p class="sub">按“部件 → 接口 → 参数 / 返回值 / 示例”组织，对标 HarmonyOS Connectivity Kit 参考文档的写法，把官方英文 reference 里散落的说明整理成中文的一页式手册。</p>
+  <div class="cover-meta">
+    <span>适用：Android 12（API 31）及以上</span>
+    <span>示例语言：Kotlin</span>
+    <span>覆盖：经典蓝牙 + BLE 中心/外围</span>
+    <span>更新：2026-12</span>
+  </div>
+</section>
+
+<h2 id="intro"><span class="num">01</span>文档说明</h2>
+<p class="lead">这是一份“中文 API 参考 + 开发指南”的合体文档，写法参考华为 Connectivity Kit 文档：先讲部件能力，再按类给出接口卡片，每个接口都带功能说明、参数表、返回值、权限要求和可直接运行的示例。</p>
+
+<p>Android 官方只有英文的 <a href="https://developer.android.com/reference/android/bluetooth/package-summary" target="_blank" rel="noopener">API Reference</a>，中文只覆盖到“指南”层。本文把两者合到一起，并在每个接口上补齐官方文档里最容易漏掉的三件事：<b>所需权限</b>、<b>最低 API 级别</b>、<b>调用线程</b>。</p>
+
+<h4>标记约定</h4>
+<div class="table-wrap">
+<table>
+<tr><th>标记</th><th>含义</th></tr>
+<tr><td><span class="badge api">API 18</span></td><td>该接口最低可用的系统版本，低于此版本调用会抛 <code>NoSuchMethodError</code></td></tr>
+<tr><td><span class="badge perm">BLUETOOTH_CONNECT</span></td><td>调用前必须已获得的运行时权限（Android 12+）</td></tr>
+<tr><td><span class="badge dep">已废弃</span></td><td>官方标记 deprecated，卡片内给出替代接口</td></tr>
+<tr><td><span class="badge rt">异步</span></td><td>方法是异步的，结果要通过回调或广播获取</td></tr>
+</table>
+</div>
+
+<div class="note">
+  <p><b>本文与工程的关系：</b>示例代码按 <code>minSdk 31 / targetSdk 37</code> 编写，与 <code>docs/08-DeviceKit-开发实施</code> 里的 <code>06-BleManager.kt</code> 骨架保持一致：GATT 操作串行、错误用密封类返回、回调转 <code>StateFlow</code>。</p>
+</div>
+
+<h2 id="overview"><span class="num">02</span>蓝牙能力概述</h2>
+<p class="lead">Android 的蓝牙不是“一个 API”，而是两套并行的技术栈，选错栈会让后面所有代码都别扭。</p>
+
+<div class="table-wrap">
+<table>
+<tr><th>维度</th><th>经典蓝牙（BR/EDR）</th><th>低功耗蓝牙（BLE）</th></tr>
+<tr><td>典型用途</td><td>音频（A2DP/HFP）、串口透传（SPP）、车载、打印机</td><td>传感器、可穿戴、IoT 配网与参数读写</td></tr>
+<tr><td>核心类</td><td><code>BluetoothSocket</code>、<code>BluetoothServerSocket</code></td><td><code>BluetoothGatt</code>、<code>BluetoothGattCallback</code>、<code>BluetoothLeScanner</code></td></tr>
+<tr><td>数据模型</td><td>字节流（类似 TCP）</td><td>服务 / 特征值 / 描述符（GATT 属性表）</td></tr>
+<tr><td>吞吐</td><td>高，SPP 实测 100 KB/s 以上</td><td>低，MTU 247 时约 10–30 KB/s</td></tr>
+<tr><td>连接耗时</td><td>较慢，通常数秒</td><td>快，百毫秒级（缓存后可更快）</td></tr>
+<tr><td>发现方式</td><td><code>startDiscovery()</code> + 广播</td><td><code>startScan()</code> + 回调</td></tr>
+<tr><td>Android 最低版本</td><td>API 5</td><td>API 18（4.3）</td></tr>
+</table>
+</div>
+
+<h3>核心类关系</h3>
+<pre class="diagram"><code>BluetoothManager                    // 系统服务入口，getSystemService(BluetoothManager)
+  └─ BluetoothAdapter               // 本机蓝牙适配器：开关、扫描、配对
+       ├─ BluetoothDevice           // 远端设备
+       │    ├─ connectGatt() ────> BluetoothGatt
+       │    │                        ├─ BluetoothGattService          (服务 0x180F)
+       │    │                        │    └─ BluetoothGattCharacteristic (特征值 0x2A19)
+       │    │                        │         └─ BluetoothGattDescriptor  (描述符 0x2902 CCCD)
+       │    │                        └─ BluetoothGattCallback         (异步回调)
+       │    └─ createRfcommSocketToServiceRecord() ──> BluetoothSocket  (经典蓝牙)
+       ├─ BluetoothLeScanner ───> ScanCallback ───> ScanResult        (BLE 扫描)
+       └─ BluetoothLeAdvertiser ─> AdvertiseCallback                  (BLE 广播)</code></pre>
+
+<h3>两种角色</h3>
+<ul>
+  <li><b>中心设备（Central / GATT Client）</b>：手机扫描、连接外设、读写特征值。绝大多数 App 是这个角色，对应 <code>BluetoothGatt</code>。</li>
+  <li><b>外围设备（Peripheral / GATT Server）</b>：手机自己对外提供服务和广播，对应 <code>BluetoothGattServer</code> + <code>BluetoothLeAdvertiser</code>。Android 5.0 起才完整可用。</li>
+</ul>
+
+<div class="tip">
+  <p><b>选型口诀：</b>要传大块数据或对接老设备（串口协议）→ 经典蓝牙 SPP；要低功耗、周期性读小数据、对接自研硬件 → BLE。两者可以同时开启，但同一时刻只能有一个经典蓝牙设备处于“发现中”。</p>
+</div>
+
+<h2 id="permission"><span class="num">03</span>权限与系统前提</h2>
+<p class="lead">Android 12（API 31）把蓝牙权限拆成了三个运行时权限，这是从旧代码迁移过来最容易踩的坑。</p>
+
+<h3>权限矩阵</h3>
+<div class="table-wrap">
+<table>
+<tr><th>权限</th><th>作用范围</th><th>生效版本</th><th>运行时申请</th><th>说明</th></tr>
+<tr><td><code>BLUETOOTH</code></td><td>经典蓝牙基础操作</td><td>≤ API 30</td><td>否</td><td>普通权限，targetSdk 31+ 后由下面三个取代</td></tr>
+<tr><td><code>BLUETOOTH_ADMIN</code></td><td>扫描、开关蓝牙</td><td>≤ API 30</td><td>否</td><td>同上</td></tr>
+<tr><td><code>BLUETOOTH_SCAN</code></td><td>发现设备、BLE 扫描</td><td>API 31+</td><td>是</td><td>声明 <code>neverForLocation</code> 后不再需要定位权限</td></tr>
+<tr><td><code>BLUETOOTH_CONNECT</code></td><td>连接、读写、查询已配对设备、读设备名</td><td>API 31+</td><td>是</td><td>没有它，<code>connectGatt</code> 直接抛 <code>SecurityException</code></td></tr>
+<tr><td><code>BLUETOOTH_ADVERTISE</code></td><td>对外广播、外围模式</td><td>API 31+</td><td>是</td><td>只在手机当外设时需要</td></tr>
+<tr><td><code>ACCESS_FINE_LOCATION</code></td><td>旧版本扫描定位要求</td><td>≤ API 30</td><td>是</td><td>声明 <code>neverForLocation</code> 后，31+ 不再必需</td></tr>
+</table>
+</div>
+
+<h3>Manifest 声明（minSdk 31 的标准写法）</h3>
+<pre><code class="language-xml">&lt;!-- 新版权限：API 31+ --&gt;
+&lt;uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+    android:usesPermissionFlags="neverForLocation" /&gt;
+&lt;uses-permission android:name="android.permission.BLUETOOTH_CONNECT" /&gt;
+&lt;uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" /&gt;
+
+&lt;!-- 兼容老系统：若 minSdk &lt; 31 才需要保留 --&gt;
+&lt;uses-permission android:name="android.permission.BLUETOOTH"
+    android:maxSdkVersion="30" /&gt;
+&lt;uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+    android:maxSdkVersion="30" /&gt;
+
+&lt;!-- 声明不强制要求蓝牙，避免在无蓝牙设备上被应用商店过滤 --&gt;
+&lt;uses-feature android:name="android.hardware.bluetooth_le"
+    android:required="false" /&gt;</code></pre>
+
+<div class="warn">
+  <p><b>关于 <code>neverForLocation</code>：</b>加上它表示“扫描结果不用于推断地理位置”，因此可以免掉定位权限，审核时也更容易过。但如果你确实用扫描到的信标做室内定位，就必须删掉这个标记并申请 <code>ACCESS_FINE_LOCATION</code>，否则系统会直接过滤掉部分扫描结果。</p>
+</div>
+
+<h3>运行时申请</h3>
+<pre><code class="language-kotlin">private val btPermissionLauncher = registerForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions()
+) { granted: Map&lt;String, Boolean&gt; -&gt;
+    if (granted.values.all { it }) onPermissionReady()
+    else showPermissionDeniedTip()
+}
+
+private fun requestBluetoothPermissions() {
+    val required = buildList {
+        if (checkSelfPermission(BLUETOOTH_SCAN) != PERMISSION_GRANTED) {
+            add(BLUETOOTH_SCAN)
+        }
+        if (checkSelfPermission(BLUETOOTH_CONNECT) != PERMISSION_GRANTED) {
+            add(BLUETOOTH_CONNECT)
+        }
+    }
+    if (required.isEmpty()) onPermissionReady()
+    else btPermissionLauncher.launch(required.toTypedArray())
+}</code></pre>
+
+<h3>接口与权限对照</h3>
+<div class="table-wrap">
+<table>
+<tr><th>接口</th><th>所需权限（API 31+）</th></tr>
+<tr><td><code>BluetoothAdapter.startDiscovery()</code></td><td><code>BLUETOOTH_SCAN</code></td></tr>
+<tr><td><code>BluetoothLeScanner.startScan()</code></td><td><code>BLUETOOTH_SCAN</code></td></tr>
+<tr><td><code>BluetoothDevice.connectGatt()</code></td><td><code>BLUETOOTH_CONNECT</code></td></tr>
+<tr><td><code>BluetoothAdapter.getBondedDevices()</code></td><td><code>BLUETOOTH_CONNECT</code></td></tr>
+<tr><td><code>BluetoothAdapter.isEnabled()</code></td><td><code>BLUETOOTH_CONNECT</code></td></tr>
+<tr><td><code>BluetoothDevice.getName()</code></td><td><code>BLUETOOTH_CONNECT</code></td></tr>
+<tr><td><code>BluetoothLeAdvertiser.startAdvertising()</code></td><td><code>BLUETOOTH_ADVERTISE</code></td></tr>
+</table>
+</div>
+
+<h2 id="init"><span class="num">04</span>初始化与开关</h2>
+<p class="lead">蓝牙适配器可能为 <code>null</code>（设备没有蓝牙模块），这一点必须在类型上处理掉，而不是等到运行时崩溃。</p>
+
+<h3>获取 BluetoothAdapter</h3>
+<pre><code class="language-kotlin">// 推荐写法：API 31 起 getDefaultAdapter() 已废弃，走 BluetoothManager
+val manager = context.getSystemService(BluetoothManager::class.java)
+val adapter: BluetoothAdapter? = manager?.adapter
+
+if (adapter == null) {
+    // 该设备没有蓝牙模块
+    return
+}</code></pre>
+
+<h3>判断与打开蓝牙</h3>
+<pre><code class="language-kotlin">// isEnabled() 在 API 31+ 需要 BLUETOOTH_CONNECT
+if (!adapter.isEnabled) {
+    // 正确姿势：拉起系统弹窗让用户确认，不要偷偷 enable()
+    val intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+    startActivityForResult(intent, REQUEST_ENABLE_BT)
+}</code></pre>
+
+<div class="warn">
+  <p><b>不要用 <code>enable()</code>：</b>API 33（Android 13）起该方法已废弃。targetSdk ≥ 33 的应用调用它<b>永远返回 false</b>，只有设备所有者（DO/PO）和系统应用除外。必须改走 <code>ACTION_REQUEST_ENABLE</code> 让用户点确认。</p>
+</div>
+
+<h3>监听开关状态</h3>
+<pre><code class="language-kotlin">private val stateReceiver = object : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+        when (state) {
+            BluetoothAdapter.STATE_ON -&gt; onBluetoothOn()
+            BluetoothAdapter.STATE_OFF -&gt; onBluetoothOff()
+            BluetoothAdapter.STATE_TURNING_ON,
+            BluetoothAdapter.STATE_TURNING_OFF -&gt; { /* 过渡态，忽略 */ }
+        }
+    }
+}
+
+// 注册（Android 13+ 必须显式指定导出标志）
+context.registerReceiver(
+    stateReceiver,
+    IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+    Context.RECEIVER_NOT_EXPORTED
+)</code></pre>
+
+<h2 id="classic"><span class="num">05</span>经典蓝牙（SPP）</h2>
+<p class="lead">经典蓝牙的数据通道像 TCP：先建 Socket，再读写字节流。对接老式串口模块、打印机、车载设备时仍然是最稳的选择。</p>
+
+<h3>5.1 发现周边设备</h3>
+<p><code>startDiscovery()</code> 会同时查询已配对设备并扫描周边，整个过程约 12 秒，结果通过系统广播异步返回。</p>
+<pre><code class="language-kotlin">private val discoveryReceiver = object : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        when (intent.action) {
+            BluetoothDevice.ACTION_FOUND -&gt; {
+                val device: BluetoothDevice =
+                    intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE) ?: return
+                val rssi = intent.getShortExtra(BluetoothDevice.EXTRA_RSSI, Short.MIN_VALUE)
+                onDeviceFound(device, rssi)
+            }
+            BluetoothAdapter.ACTION_DISCOVERY_FINISHED -&gt; onDiscoveryFinished()
+        }
+    }
+}
+
+fun startDiscovery(adapter: BluetoothAdapter) {
+    if (adapter.isDiscovering) adapter.cancelDiscovery()
+    adapter.startDiscovery()   // 需 BLUETOOTH_SCAN
+}</code></pre>
+
+<div class="note">
+  <p><b>连接前一定要 <code>cancelDiscovery()</code>：</b>发现过程占用射频时会严重挤压连接带宽，很多“连上了但读写超时”的问题都是这个原因。</p>
+</div>
+
+<h3>5.2 配对</h3>
+<pre><code class="language-kotlin">// API 19+；配对结果通过 ACTION_BOND_STATE_CHANGED 广播返回
+device.createBond()
+
+// 已配对设备不需要扫描，直接取
+val bonded: Set&lt;BluetoothDevice&gt; = adapter.bondedDevices  // 需 BLUETOOTH_CONNECT</code></pre>
+
+<div class="table-wrap">
+<table>
+<tr><th>配对状态常量</th><th>值</th><th>含义</th></tr>
+<tr><td><code>BOND_NONE</code></td><td>10</td><td>未配对</td></tr>
+<tr><td><code>BOND_BONDING</code></td><td>11</td><td>配对中（可能弹出配对码）</td></tr>
+<tr><td><code>BOND_BONDED</code></td><td>12</td><td>已配对</td></tr>
+</table>
+</div>
+
+<h3>5.3 建立 SPP 连接</h3>
+<pre><code class="language-kotlin">// 标准串口服务 UUID，绝大多数 SPP 模块都用这个
+val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+// connect() 是阻塞的网络 IO，必须放在子线程（主线程会抛 NetworkOnMainThreadException）
+val socket: BluetoothSocket =
+    device.createRfcommSocketToServiceRecord(SPP_UUID)
+
+withContext(Dispatchers.IO) {
+    socket.connect()   // 阻塞直到连接成功或抛 IOException
+}</code></pre>
+
+<div class="warn">
+  <p><b>不要用反射兜底：</b>网上常见的“<code>createRfcommSocket</code> 反射 + channel 1”方案在 Android 4.2 之后被系统校验拒绝，只会在部分机型上偶发成功，属于应该被淘汰的写法。连接失败请先检查：设备是否已配对、是否仍在发现中、UUID 是否正确、对方是否已被别的手机占用。</p>
+</div>
+
+<h3>5.4 收发数据</h3>
+<pre><code class="language-kotlin">class SppSession(private val socket: BluetoothSocket) {
+
+    fun startReading(onData: (ByteArray) -&gt; Unit) {
+        scope.launch(Dispatchers.IO) {
+            val input = socket.inputStream
+            val buffer = ByteArray(1024)
+            try {
+                while (isActive) {
+                    val n = input.read(buffer)   // 阻塞读
+                    if (n &gt; 0) onData(buffer.copyOf(n))
+                }
+            } catch (e: IOException) {
+                onDisconnected(e)
+            }
+        }
+    }
+
+    suspend fun send(bytes: ByteArray) = withContext(Dispatchers.IO) {
+        socket.outputStream.write(bytes)
+        socket.outputStream.flush()
+    }
+
+    fun close() = runCatching { socket.close() }
+}</code></pre>
+
+<h3>5.5 手机作为服务端</h3>
+<pre><code class="language-kotlin">val server = adapter.listenUsingRfcommWithServiceRecord("DeviceKit", SPP_UUID)
+
+// accept() 会阻塞，直到有客户端连进来
+val client: BluetoothSocket = server.accept()
+// 之后与客户端用法完全一致：client.inputStream / client.outputStream
+
+server.close()   // 不再接受新连接时关闭</code></pre>
+
+<div class="tip">
+  <p><b>数据边界：</b>SPP 是纯字节流，没有消息边界。你的 <code>FrameParser</code> 必须自己处理粘包/半包（按帧头 + 长度字段切分），这也是 <code>docs/08</code> 里把解析器写成纯函数的直接原因。</p>
+</div>
+
+<h2 id="ble-central"><span class="num">06</span>BLE 中心设备</h2>
+<p class="lead">这是本项目用得最多的部分：扫描 → 连接 → 发现服务 → 订阅通知 → 读写特征值。整条链路的每一步都是异步回调，必须串行化。</p>
+
+<h3>6.1 扫描设备</h3>
+<pre><code class="language-kotlin">val scanner = adapter.bluetoothLeScanner ?: return   // 蓝牙关闭时为 null
+
+val filters = listOf(
+    ScanFilter.Builder()
+        .setServiceUuid(ParcelUuid(SERVICE_UUID))    // 只收广播该服务的设备
+        .build()
+)
+
+val settings = ScanSettings.Builder()
+    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY) // 最快上报，功耗最高
+    .setReportDelay(0)                               // 0 = 立即回调，不做批量
+    .build()
+
+scanner.startScan(filters, settings, scanCallback)   // 需 BLUETOOTH_SCAN
+// ...放在 10~30 秒后或拿到目标设备后
+scanner.stopScan(scanCallback)</code></pre>
+
+<pre><code class="language-kotlin">private val scanCallback = object : ScanCallback() {
+    override fun onScanResult(callbackType: Int, result: ScanResult) {
+        val device = result.device
+        val rssi = result.rssi
+        val name = result.scanRecord?.deviceName
+        val uuids = result.scanRecord?.serviceUuids
+        onFound(device, name, rssi)
+    }
+
+    override fun onScanFailed(errorCode: Int) {
+        // SCAN_FAILED_ALREADY_STARTED / SCAN_FAILED_APPLICATION_REGISTRATION_FAILED ...
+        onError(errorCode)
+    }
+}</code></pre>
+
+<div class="table-wrap">
+<table>
+<tr><th>扫描模式</th><th>上报频率</th><th>功耗</th><th>适用场景</th></tr>
+<tr><td><code>SCAN_MODE_LOW_POWER</code></td><td>最低</td><td>最低</td><td>后台长时间监听</td></tr>
+<tr><td><code>SCAN_MODE_BALANCED</code></td><td>中等</td><td>中等</td><td>默认折中</td></tr>
+<tr><td><code>SCAN_MODE_LOW_LATENCY</code></td><td>最高</td><td>最高</td><td>配对页、前台短时扫描</td></tr>
+</table>
+</div>
+
+<div class="warn">
+  <p><b>扫描不是免费的：</b>持续高占空比扫描在数分钟内就能吃掉可观电量。产品上应做到：进入列表页才扫、拿到目标设备立刻 <code>stopScan</code>、退到后台 <code>stopScan</code>；若必须后台常驻（如持续采集），Android 14 起要声明前台服务类型 <code>connectedDevice</code>。</p>
+</div>
+
+<h3>6.2 连接设备</h3>
+<pre><code class="language-kotlin">val device: BluetoothDevice = adapter.getRemoteDevice(address)  // MAC 地址
+val gatt: BluetoothGatt = device.connectGatt(
+    context,
+    false,                  // autoConnect = false：立即直连，失败即回调失败
+    gattCallback,
+    BluetoothDevice.TRANSPORT_LE
+)                            // 需 BLUETOOTH_CONNECT</code></pre>
+
+<div class="table-wrap">
+<table>
+<tr><th>参数</th><th>取值</th><th>行为差异</th></tr>
+<tr><td><code>autoConnect</code></td><td><code>false</code></td><td>立即发起连接，超时（约 30 秒）后回调 <code>status=133</code>；适合前台主动连接</td></tr>
+<tr><td></td><td><code>true</code></td><td>“只要设备出现就自动连”，由系统后台挂起，耗时不确定；省电但不可控</td></tr>
+<tr><td><code>transport</code></td><td><code>TRANSPORT_LE</code></td><td>强制走 BLE（双模设备建议显式指定）</td></tr>
+<tr><td></td><td><code>TRANSPORT_AUTO</code></td><td>由系统选择，双模设备可能被连到经典蓝牙上</td></tr>
+</table>
+</div>
+
+<h3>6.3 发现服务</h3>
+<pre><code class="language-kotlin">override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+    if (newState == BluetoothProfile.STATE_CONNECTED &amp;&amp; status == BluetoothGatt.GATT_SUCCESS) {
+        gatt.discoverServices()   // 连接成功只是链路通了，还必须发现服务
+    } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+        onDisconnected(status)
+    }
+}
+
+override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+    if (status != BluetoothGatt.GATT_SUCCESS) return onError(status)
+
+    for (service in gatt.services) {                 // 遍历所有服务
+        for (ch in service.characteristics) {        // 遍历特征值
+            // ch.uuid / ch.properties / ch.permissions
+        }
+    }
+}</code></pre>
+
+<h3>6.4 读特征值</h3>
+<pre><code class="language-kotlin">val ch = gatt.getService(SERVICE_UUID)
+    ?.getCharacteristic(CHAR_BATTERY) ?: return
+gatt.readCharacteristic(ch)   // 返回 false 表示上一次操作还没结束
+
+// 结果在回调里拿（API 33+ 直接给 byte[]，不再读 characteristic.value）
+override fun onCharacteristicRead(
+    gatt: BluetoothGatt,
+    characteristic: BluetoothGattCharacteristic,
+    value: ByteArray,
+    status: Int
+) {
+    if (status == BluetoothGatt.GATT_SUCCESS) onValue(value)
+}</code></pre>
+
+<h3>6.5 写特征值</h3>
+<pre><code class="language-kotlin">// API 33+：推荐写法，值随调用传入，内存安全，返回状态码
+val code = gatt.writeCharacteristic(
+    ch,
+    payload,
+    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+)
+if (code != BluetoothStatusCodes.SUCCESS) onBusy()
+
+// API 33 以下：旧写法（setValue + writeCharacteristic，均已在 33 废弃）
+@Suppress("DEPRECATION")
+ch.value = payload
+@Suppress("DEPRECATION")
+gatt.writeCharacteristic(ch)</code></pre>
+
+<div class="table-wrap">
+<table>
+<tr><th>写入类型</th><th>常量</th><th>是否需要对方应答</th><th>吞吐</th></tr>
+<tr><td>带响应写</td><td><code>WRITE_TYPE_DEFAULT</code></td><td>需要，回调 <code>onCharacteristicWrite</code></td><td>低，可靠</td></tr>
+<tr><td>无响应写</td><td><code>WRITE_TYPE_NO_RESPONSE</code></td><td>不需要（回调仍会来，但仅表示已发出）</td><td>高，可能丢包</td></tr>
+</table>
+</div>
+
+<h3>6.6 订阅通知</h3>
+<p>订阅是两步：先在本地打开通知开关，再写 CCCD 描述符 <code>0x2902</code> 告诉设备“开始推送”。</p>
+<pre><code class="language-kotlin">private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
+
+fun enableNotify(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic): Boolean {
+    // 第一步：本地开关
+    if (!gatt.setCharacteristicNotification(ch, true)) return false
+
+    // 第二步：写 CCCD，真正让设备开始推送
+    val cccd = ch.getDescriptor(CCCD) ?: return false
+    val value = if (ch.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
+        BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+    } else {
+        BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+    }
+
+    return if (Build.VERSION.SDK_INT &gt;= 33) {
+        gatt.writeDescriptor(cccd, value) == BluetoothStatusCodes.SUCCESS
+    } else {
+        @Suppress("DEPRECATION")
+        cccd.value = value
+        @Suppress("DEPRECATION")
+        gatt.writeDescriptor(cccd)
+    }
+}
+
+// 数据从 notify 或 indicate 推过来
+override fun onCharacteristicChanged(
+    gatt: BluetoothGatt,
+    ch: BluetoothGattCharacteristic,
+    value: ByteArray
+) {
+    onNotify(ch.uuid, value)
+}</code></pre>
+
+<div class="note">
+  <p><b>特征值属性位：</b><code>PROPERTY_READ = 0x02</code>、<code>PROPERTY_WRITE_NO_RESPONSE = 0x04</code>、<code>PROPERTY_WRITE = 0x08</code>、<code>PROPERTY_NOTIFY = 0x10</code>、<code>PROPERTY_INDICATE = 0x20</code>。写之前判断属性位，能省掉大量“写进去没反应”的排查。</p>
+</div>
+
+<h3>6.7 MTU、RSSI 与连接优先级</h3>
+<pre><code class="language-kotlin">gatt.requestMtu(247)                  // API 21；默认 MTU 23，可用负载仅 20 字节
+
+gatt.readRemoteRssi()                 // 异步，结果在 onReadRemoteRssi
+
+gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)  // 提高连接间隔，省电与实时的取舍</code></pre>
+
+<div class="table-wrap">
+<table>
+<tr><th>连接优先级</th><th>连接间隔</th><th>适用</th></tr>
+<tr><td><code>CONNECTION_PRIORITY_HIGH</code></td><td>11.25–15 ms</td><td>实时控制、固件升级</td></tr>
+<tr><td><code>CONNECTION_PRIORITY_BALANCED</code></td><td>30–50 ms</td><td>常规读写</td></tr>
+<tr><td><code>CONNECTION_PRIORITY_LOW_POWER</code></td><td>100–125 ms</td><td>低频采集，省电</td></tr>
+</table>
+</div>
+
+<h3>6.8 断开与释放</h3>
+<pre><code class="language-kotlin">fun release() {
+    runCatching { gatt?.disconnect() }
+    runCatching { gatt?.close() }   // 必须 close，否则底层资源泄漏、下次连不上
+    gatt = null
+}</code></pre>
+
+<div class="warn">
+  <p><b><code>disconnect()</code> 不等于释放：</b>它只是断链路，<code>BluetoothGatt</code> 对象仍然持有 GATT client 句柄。同一个 <code>BluetoothDevice</code> 反复 <code>connectGatt</code> 而不 <code>close</code>，很快会耗尽句柄，表现为“再也连不上”。</p>
+</div>
+
+<h3>6.9 完整骨架（串行化）</h3>
+<pre><code class="language-kotlin">class BleManager(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val manager = appContext.getSystemService(BluetoothManager::class.java)
+    private val mutex = Mutex()                    // GATT 同一时刻只允许一个操作
+
+    private val _state = MutableStateFlow&lt;BleState&gt;(BleState.Idle)
+    val state: StateFlow&lt;BleState&gt; = _state.asStateFlow()
+
+    private var gatt: BluetoothGatt? = null
+    private var writeAwait: CompletableDeferred&lt;Boolean&gt;? = null
+
+    fun connect(address: String) {
+        val device = manager.adapter.getRemoteDevice(address)
+        gatt = device.connectGatt(appContext, false, callback, TRANSPORT_LE)
+    }
+
+    suspend fun write(ch: BluetoothGattCharacteristic, data: ByteArray): Boolean =
+        mutex.withLock {
+            withTimeoutOrNull(5_000) {
+                val done = CompletableDeferred&lt;Boolean&gt;()
+                writeAwait = done
+                val started = gatt?.writeCharacteristic(ch, data, ch.writeType)
+                if (started == BluetoothStatusCodes.SUCCESS) done.await() else false
+            } ?: false
+        }
+
+    private val callback = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) g.discoverServices()
+            if (newState == BluetoothProfile.STATE_DISCONNECTED) g.close()
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            _state.value = if (status == GATT_SUCCESS) BleState.Ready else BleState.Error(status)
+        }
+
+        override fun onCharacteristicWrite(
+            g: BluetoothGatt,
+            ch: BluetoothGattCharacteristic,
+            status: Int
+        ) {
+            writeAwait?.complete(status == GATT_SUCCESS)
+            writeAwait = null
+        }
+    }
+}</code></pre>
+
+<div class="tip">
+  <p><b>为什么必须串行：</b>Android 的 GATT 栈内部只有一个操作槽位，上一个读写没回调完就发下一个，轻则返回 <code>false</code>，重则静默丢弃甚至断连。用 <code>Mutex</code> 把“调用 + 等回调”整体包起来，是最省心的做法。</p>
+</div>
+
+<h2 id="ble-peripheral"><span class="num">07</span>BLE 外围设备</h2>
+<p class="lead">手机自己当外设：先注册 GATT 服务，再对外广播。智能家居的“配网热点”、手机模拟传感器都是这个模式。</p>
+
+<pre><code class="language-kotlin">// 1. 打开 GATT Server
+val server: BluetoothGattServer = manager.openGattServer(context, serverCallback)
+
+// 2. 组装服务与特征值
+val service = BluetoothGattService(SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)
+
+val txChar = BluetoothGattCharacteristic(
+    CHAR_TX_UUID,
+    BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+    BluetoothGattCharacteristic.PERMISSION_READ
+)
+service.addCharacteristic(txChar)
+server.addService(service)
+
+// 3. 对外广播（需 BLUETOOTH_ADVERTISE）
+val settings = AdvertiseSettings.Builder()
+    .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+    .setConnectable(true)
+    .setTimeout(0)          // 0 = 一直广播
+    .build()
+
+val data = AdvertiseData.Builder()
+    .addServiceUuid(ParcelUuid(SERVICE_UUID))
+    .setIncludeDeviceName(false)   // 名称建议放进 scanResponse，省广播包空间
+    .build()
+
+adapter.bluetoothLeAdvertiser.startAdvertising(settings, data, advertiseCallback)
+
+// 4. 主动推送数据给已连接的中心设备
+server.notifyCharacteristicChanged(device, txChar, false)  // 第三个参数 true 表示用 indicate</code></pre>
+
+<div class="note">
+  <p><b>广播包只有 31 字节：</b>服务 UUID（16 位）、厂商自定义数据、设备名要分摊这 31 字节。名字长的设备必须把 <code>setIncludeDeviceName(false)</code>，并放到 scan response 里，否则广播直接失败。</p>
+</div>
+
+<h2 id="flow"><span class="num">08</span>典型调用流程</h2>
+<p class="lead">BLE 全链路没有一步是同步的，下面这条链是排查问题时最有效的“对照表”。</p>
+
+<ol class="flow">
+  <li><b>申请权限</b>依次获得 <code>BLUETOOTH_SCAN</code> 与 <code>BLUETOOTH_CONNECT</code>，并确认蓝牙已开启。</li>
+  <li><b>开始扫描</b><code>startScan(filters, settings, callback)</code>，在 <code>onScanResult</code> 中收集设备，命中目标后立刻 <code>stopScan</code>。</li>
+  <li><b>发起连接</b><code>device.connectGatt(ctx, false, callback, TRANSPORT_LE)</code>，等待 <code>onConnectionStateChange</code> 且 <code>newState = STATE_CONNECTED</code>。</li>
+  <li><b>发现服务</b>在连接回调里调用 <code>discoverServices()</code>，等待 <code>onServicesDiscovered</code>。</li>
+  <li><b>订阅通知</b><code>setCharacteristicNotification</code> + 写 CCCD，等待 <code>onDescriptorWrite</code>。</li>
+  <li><b>读写数据</b>串行执行 <code>readCharacteristic</code> / <code>writeCharacteristic</code>，结果分别回到 <code>onCharacteristicRead</code> / <code>onCharacteristicWrite</code>。</li>
+  <li><b>断连释放</b><code>disconnect()</code> 之后必须 <code>close()</code>，并把状态机复位到 Idle。</li>
+</ol>
+
+<div class="warn">
+  <p><b>状态机建议：</b>Idle → Scanning → Connecting → Discovering → Ready → Disconnected。任何一步失败都回到 Idle 并暴露错误码；不要在 Connecting 状态下允许重复点击连接，否则会出现“连着连着就再也连不上”的双连接问题。</p>
+</div>
+
+<h2 id="api-manager"><span class="num">09</span>接口参考</h2>
+<p class="lead">以下按类组织。原型用 Java 签名（与官方文档一致），示例用 Kotlin（与本工程一致）。</p>
+
+<h3>9.1 BluetoothManager</h3>
+<p>系统蓝牙服务的入口，本身不提供蓝牙操作，只负责拿到 <code>BluetoothAdapter</code> 和 GATT Server。</p>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getAdapter()</span>
+    <span class="badge api">API 18</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothAdapter getAdapter ()</code></pre>
+    <h5>功能说明</h5>
+    <p>返回本机蓝牙适配器。用户在设置中关闭蓝牙、或设备本身没有蓝牙模块时返回 <code>null</code>。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothAdapter</code></td><td>蓝牙适配器；不可用时为 <code>null</code>，调用方必须判空</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val manager = context.getSystemService(BluetoothManager::class.java)
+val adapter: BluetoothAdapter? = manager?.adapter
+adapter ?: return showNoBluetooth()</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">openGattServer(Context, BluetoothGattServerCallback)</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothGattServer openGattServer (
+        Context context, BluetoothGattServerCallback callback)</code></pre>
+    <h5>功能说明</h5>
+    <p>以 GATT Server 身份对外提供服务和特征值，即手机作为 BLE 外围设备（Peripheral）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>context</td><td>Context</td><td>是</td><td>建议传 Application Context，避免持有 Activity</td></tr>
+      <tr><td>callback</td><td>BluetoothGattServerCallback</td><td>是</td><td>接收中心设备的读写、连接状态回调</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothGattServer</code></td><td>GATT 服务端实例；资源不足时返回 <code>null</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val server = manager.openGattServer(context, serverCallback) ?: return
+server.addService(buildMyService())</code></pre>
+  </div>
+</article>
+
+<h3 id="api-adapter">9.2 BluetoothAdapter</h3>
+<p>代表本机蓝牙硬件，所有“全局”操作（开关、扫描、已配对列表）都在这里。</p>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">isEnabled()</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean isEnabled ()</code></pre>
+    <h5>功能说明</h5>
+    <p>判断本机蓝牙是否已开启并可用。targetSdk 31+ 的应用需要 <code>BLUETOOTH_CONNECT</code>；低版本或已声明旧权限时可直接调用。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示蓝牙已开启</td></tr>
+    </table></div>
+    <h5>异常</h5>
+    <table class="params"><tr><th>异常</th><th>触发条件</th></tr><tr><td><code>SecurityException</code></td><td>targetSdk 31+ 且未获得 <code>BLUETOOTH_CONNECT</code></td></tr></table>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">if (!adapter.isEnabled) {
+    startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">startDiscovery()</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_SCAN</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean startDiscovery ()</code></pre>
+    <h5>功能说明</h5>
+    <p>启动经典蓝牙设备发现，约 12 秒。发现到的设备通过 <code>ACTION_FOUND</code> 广播返回，结束时发 <code>ACTION_DISCOVERY_FINISHED</code>。BLE 设备请改用 <code>BluetoothLeScanner</code>。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示发现流程已成功启动；<code>false</code> 常见于蓝牙未开、已在发现中</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">adapter.cancelDiscovery()          // 先停掉上一次
+adapter.startDiscovery()
+
+// 结果在广播里取
+val device = intent.getParcelableExtra&lt;BluetoothDevice&gt;(BluetoothDevice.EXTRA_DEVICE)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getBondedDevices()</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public Set&lt;BluetoothDevice&gt; getBondedDevices ()</code></pre>
+    <h5>功能说明</h5>
+    <p>返回所有已配对（已绑定）的远端设备。做“已配对的设备”列表时用它，不必先扫描。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>Set&lt;BluetoothDevice&gt;</code></td><td>已配对设备集合；蓝牙关闭时为空集合</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">adapter.bondedDevices
+    .filter { it.bondState == BluetoothDevice.BOND_BONDED }
+    .forEach { println("${it.name} ${it.address}") }</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getBluetoothLeScanner()</span>
+    <span class="badge api">API 21</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothLeScanner getBluetoothLeScanner ()</code></pre>
+    <h5>功能说明</h5>
+    <p>获取 BLE 扫描器。<b>蓝牙关闭时返回 <code>null</code></b>，这是最常见的空指针来源之一。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothLeScanner</code></td><td>扫描器实例；蓝牙关闭时为 <code>null</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val scanner = adapter.bluetoothLeScanner ?: run {
+    showToast("请先打开蓝牙")
+    return
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getRemoteDevice(String address)</span>
+    <span class="badge api">API 5</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothDevice getRemoteDevice (String address)</code></pre>
+    <h5>功能说明</h5>
+    <p>用 MAC 地址构造远端设备对象（不做连接）。地址格式为 <code>AA:BB:CC:DD:EE:FF</code>，大小写敏感、必须带冒号。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>address</td><td>String</td><td>是</td><td>蓝牙 MAC 地址</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothDevice</code></td><td>设备对象；地址非法时抛 <code>IllegalArgumentException</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val device = adapter.getRemoteDevice("AA:BB:CC:DD:EE:FF")
+device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)</code></pre>
+  </div>
+</article>
+
+<h3 id="api-device">9.3 BluetoothDevice</h3>
+<p>远端设备的句柄。连接、配对、建 Socket 都从这里出发。</p>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">connectGatt(Context, boolean, BluetoothGattCallback, int)</span>
+    <span class="badge api">API 23</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothGatt connectGatt (
+        Context context,
+        boolean autoConnect,
+        BluetoothGattCallback callback,
+        int transport)</code></pre>
+    <h5>功能说明</h5>
+    <p>连接远端 BLE 设备并返回 GATT 客户端。连接结果异步回调到 <code>onConnectionStateChange</code>，调用返回时不代表已连接。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>context</td><td>Context</td><td>是</td><td>建议 Application Context</td></tr>
+      <tr><td>autoConnect</td><td>boolean</td><td>是</td><td><code>false</code> 立即直连；<code>true</code> 由系统在设备出现时自动连接</td></tr>
+      <tr><td>callback</td><td>BluetoothGattCallback</td><td>是</td><td>连接、服务发现、读写、通知的全部回调</td></tr>
+      <tr><td>transport</td><td>int</td><td>是</td><td><code>TRANSPORT_LE</code>（2）或 <code>TRANSPORT_AUTO</code>（0）</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothGatt</code></td><td>GATT 客户端；失败时可能返回 <code>null</code>，必须判空</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val gatt = device.connectGatt(
+    appContext, false, callback, BluetoothDevice.TRANSPORT_LE
+) ?: return onConnectFailed()</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">createRfcommSocketToServiceRecord(UUID)</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothSocket createRfcommSocketToServiceRecord (UUID uuid)
+        throws IOException</code></pre>
+    <h5>功能说明</h5>
+    <p>创建经典蓝牙 RFCOMM 客户端 Socket。仅“创建”，真正连接要再调 <code>socket.connect()</code>。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>uuid</td><td>UUID</td><td>是</td><td>对方的服务 UUID；SPP 固定为 <code>00001101-0000-1000-8000-00805F9B34FB</code></td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothSocket</code></td><td>未连接的 Socket，需调用 <code>connect()</code></td></tr>
+    </table></div>
+    <h5>异常</h5>
+    <table class="params"><tr><th>异常</th><th>触发条件</th></tr>
+    <tr><td><code>IOException</code></td><td>Socket 创建失败</td></tr>
+    <tr><td><code>SecurityException</code></td><td>缺少 <code>BLUETOOTH_CONNECT</code></td></tr></table>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+withContext(Dispatchers.IO) { socket.connect() }</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">createBond()</span>
+    <span class="badge api">API 19</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean createBond ()</code></pre>
+    <h5>功能说明</h5>
+    <p>发起与远端设备的配对。结果通过 <code>ACTION_BOND_STATE_CHANGED</code> 广播异步返回，可能需要用户在系统弹窗中确认。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示配对流程已发起，不代表已配对成功</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">if (device.bondState == BluetoothDevice.BOND_NONE) device.createBond()
+
+// 广播里判断
+val state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
+if (state == BluetoothDevice.BOND_BONDED) onPaired()</code></pre>
+  </div>
+</article>
+
+<h3 id="api-socket">9.4 BluetoothSocket / BluetoothServerSocket</h3>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">connect()</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void connect () throws IOException</code></pre>
+    <h5>功能说明</h5>
+    <p>阻塞式建立 RFCOMM 连接，成功后可取输入输出流。必须在子线程调用；主线程会抛 <code>NetworkOnMainThreadException</code>。连接失败时建议 <code>close()</code> 后重建 Socket 重试。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。连接成功即返回，失败抛异常。</p>
+    <h5>异常</h5>
+    <table class="params"><tr><th>异常</th><th>触发条件</th></tr>
+    <tr><td><code>IOException</code></td><td>对方不可达、未配对、已断开、通道被占用</td></tr>
+    <tr><td><code>SecurityException</code></td><td>缺少 <code>BLUETOOTH_CONNECT</code></td></tr></table>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">withContext(Dispatchers.IO) {
+    try { socket.connect() } catch (e: IOException) { socket.close(); throw e }
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getInputStream() / getOutputStream()</span>
+    <span class="badge api">API 5</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public InputStream getInputStream () throws IOException
+public OutputStream getOutputStream () throws IOException</code></pre>
+    <h5>功能说明</h5>
+    <p>拿到连接上的字节流。读是阻塞的，写建议单独线程，避免与读互相卡住。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>InputStream</code></td><td>读流，<code>read()</code> 阻塞直到有数据或断开</td></tr>
+      <tr><td><code>OutputStream</code></td><td>写流，写完建议 <code>flush()</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">socket.outputStream.use { it.write(frame); it.flush() }</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">accept()</span>
+    <span class="badge api">API 5</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public BluetoothSocket accept () throws IOException</code></pre>
+    <h5>功能说明</h5>
+    <p>服务端阻塞等待客户端连入，返回已连接的 <code>BluetoothSocket</code>。通常在子线程里循环调用以支持多次连接。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>BluetoothSocket</code></td><td>已连接的对端 Socket</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val server = adapter.listenUsingRfcommWithServiceRecord("DeviceKit", SPP_UUID)
+val client = server.accept()</code></pre>
+  </div>
+</article>
+
+<h3 id="api-scanner">9.5 BluetoothLeScanner</h3>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">startScan(List&lt;ScanFilter&gt;, ScanSettings, ScanCallback)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge perm">BLUETOOTH_SCAN</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void startScan (
+        List&lt;ScanFilter&gt; filters,
+        ScanSettings settings,
+        ScanCallback callback)</code></pre>
+    <h5>功能说明</h5>
+    <p>开始 BLE 扫描。结果通过 <code>onScanResult</code> 回调；未传过滤器时返回所有周边设备，功耗更高。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>filters</td><td>List&lt;ScanFilter&gt;</td><td>否</td><td><code>null</code> 表示不过滤；建议按服务 UUID 过滤以省电</td></tr>
+      <tr><td>settings</td><td>ScanSettings</td><td>是</td><td>扫描模式、上报延迟等</td></tr>
+      <tr><td>callback</td><td>ScanCallback</td><td>是</td><td>结果与失败回调</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。失败通过 <code>onScanFailed(int)</code> 回调。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">scanner.startScan(filters, settings, callback)
+// 10 秒后停止，避免长时间高功耗扫描
+handler.postDelayed({ scanner.stopScan(callback) }, 10_000)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">stopScan(ScanCallback)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge perm">BLUETOOTH_SCAN</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void stopScan (ScanCallback callback)</code></pre>
+    <h5>功能说明</h5>
+    <p>停止扫描。传入的 callback 必须是 <code>startScan</code> 用的同一个实例，否则不会生效。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+      <tr><td>callback</td><td>ScanCallback</td><td>是</td><td>与启动时相同的回调对象</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">override fun onCleared() {
+    scanner?.stopScan(scanCallback)   // 页面销毁必须停扫
+}</code></pre>
+  </div>
+</article>
+
+<h3 id="api-scanfilter">9.6 ScanSettings / ScanFilter</h3>
+
+<div class="table-wrap">
+<table>
+<tr><th>方法</th><th>参数</th><th>说明</th></tr>
+<tr><td><code>setScanMode(int)</code></td><td><code>SCAN_MODE_LOW_POWER / BALANCED / LOW_LATENCY</code></td><td>扫描占空比，直接影响发现速度与功耗</td></tr>
+<tr><td><code>setReportDelay(long)</code></td><td>毫秒，默认 0</td><td>&gt; 0 时结果批量回调到 <code>onBatchScanResults</code>，适合大量信标</td></tr>
+<tr><td><code>setCallbackType(int)</code></td><td><code>CALLBACK_TYPE_ALL_MATCHES</code> 等</td><td>每次上报 / 仅首次上报</td></tr>
+<tr><td><code>setMatchMode(int)</code></td><td><code>MATCH_MODE_AGGRESSIVE / STICKY</code></td><td>过滤器的命中策略</td></tr>
+<tr><td><code>ScanFilter.Builder.setServiceUuid(ParcelUuid)</code></td><td>16 位或 128 位 UUID</td><td>最常用的过滤条件</td></tr>
+<tr><td><code>ScanFilter.Builder.setDeviceName(String)</code></td><td>设备广播名</td><td>部分设备不广播名称，会漏</td></tr>
+<tr><td><code>ScanFilter.Builder.setDeviceAddress(String)</code></td><td>MAC 地址</td><td>直连已知设备时用</td></tr>
+</table>
+</div>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">ScanSettings.Builder().build()</span>
+    <span class="badge api">API 21</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public ScanSettings build ()</code></pre>
+    <h5>功能说明</h5>
+    <p>构造扫描配置。不设置时使用默认值（平衡模式、无延迟）。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val settings = ScanSettings.Builder()
+    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+    .setReportDelay(0)
+    .build()</code></pre>
+  </div>
+</article>
+
+<h3 id="api-scancallback">9.7 ScanCallback</h3>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">onScanResult(int, ScanResult)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void onScanResult (int callbackType, ScanResult result)</code></pre>
+    <h5>功能说明</h5>
+    <p>每发现一个设备回调一次。同一个设备会重复回调，做列表时需要按 <code>device.address</code> 去重。回调运行在 Binder 线程，更新 UI 需切主线程。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>callbackType</td><td>int</td><td><code>CALLBACK_TYPE_ALL_MATCHES</code> 等</td></tr>
+      <tr><td>result</td><td>ScanResult</td><td>含 <code>device</code>、<code>rssi</code>、<code>scanRecord</code>、<code>timestampNanos</code></td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">override fun onScanResult(callbackType: Int, result: ScanResult) {
+    val record = result.scanRecord
+    val name = record?.deviceName ?: "未知设备"
+    val uuids = record?.serviceUuids?.map { it.uuid }
+    val rssi = result.rssi          // -30 近，-90 远
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">onScanFailed(int)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void onScanFailed (int errorCode)</code></pre>
+    <h5>功能说明</h5>
+    <p>扫描启动失败时回调。常见原因：已有扫描在运行、应用配额耗尽（Android 8+ 后台限制，约 5 次/30 秒）、扫描器为空。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>errorCode</th><th>常量</th><th>含义</th></tr>
+      <tr><td>1</td><td><code>SCAN_FAILED_ALREADY_STARTED</code></td><td>同一 callback 已在扫描</td></tr>
+      <tr><td>2</td><td><code>SCAN_FAILED_APPLICATION_REGISTRATION_FAILED</code></td><td>应用注册失败，通常重启蓝牙后可恢复</td></tr>
+      <tr><td>3</td><td><code>SCAN_FAILED_INTERNAL_ERROR</code></td><td>内部错误</td></tr>
+      <tr><td>4</td><td><code>SCAN_FAILED_FEATURE_UNSUPPORTED</code></td><td>设备不支持该扫描特性</td></tr>
+      <tr><td>5</td><td><code>SCAN_FAILED_OUT_OF_HARDWARE_RESOURCES</code></td><td>硬件资源不足</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">override fun onScanFailed(errorCode: Int) {
+    _state.value = BleState.ScanError(errorCode)
+}</code></pre>
+  </div>
+</article>
+
+<h3 id="api-gatt">9.8 BluetoothGatt</h3>
+<p>BLE 中心设备的全部操作入口。所有方法都是异步的，返回值只表示“指令是否成功下发”，真正的结果在 <code>BluetoothGattCallback</code> 里。</p>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">discoverServices()</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean discoverServices ()</code></pre>
+    <h5>功能说明</h5>
+    <p>向远端设备请求完整的 GATT 属性表。必须在连接成功之后调用，结果回调到 <code>onServicesDiscovered</code>。发现完成后才能读写特征值。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示请求已发出；<code>false</code> 常见于未连接或上一个操作未完成</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+    if (newState == BluetoothProfile.STATE_CONNECTED) g.discoverServices()
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getServices() / getService(UUID)</span>
+    <span class="badge api">API 18</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public List&lt;BluetoothGattService&gt; getServices ()
+public BluetoothGattService getService (UUID uuid)</code></pre>
+    <h5>功能说明</h5>
+    <p>读取已发现的服务列表，或按 UUID 精确取一个。服务发现完成前返回空列表。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>uuid</td><td>UUID</td><td>服务 UUID，16 位需扩展为 128 位标准格式</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>List&lt;BluetoothGattService&gt;</code></td><td>全部服务，未发现时为空列表</td></tr>
+      <tr><td><code>BluetoothGattService</code></td><td>指定服务，不存在时为 <code>null</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val service = gatt.getService(SERVICE_UUID) ?: return onServiceMissing()
+val ch = service.getCharacteristic(CHAR_UUID) ?: return onCharMissing()</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">readCharacteristic(BluetoothGattCharacteristic)</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean readCharacteristic (BluetoothGattCharacteristic characteristic)</code></pre>
+    <h5>功能说明</h5>
+    <p>请求读取特征值，结果回调到 <code>onCharacteristicRead</code>。特征值必须带 <code>PROPERTY_READ</code> 属性。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>characteristic</td><td>BluetoothGattCharacteristic</td><td>目标特征值，来自 <code>getService().getCharacteristic()</code></td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>false</code> 表示 GATT 忙、未连接或特征值不存在，需等待后重试</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">if (!gatt.readCharacteristic(ch)) {
+    // 上一个操作还没回调完，排队重试
+    delay(50); return read(ch)
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">writeCharacteristic(BluetoothGattCharacteristic, byte[], int)</span>
+    <span class="badge api">API 33</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public int writeCharacteristic (
+        BluetoothGattCharacteristic characteristic,
+        byte[] value,
+        int writeType)</code></pre>
+    <h5>功能说明</h5>
+    <p>写入特征值。API 33 新增的重载，值直接作为参数传入（旧写法依赖 <code>characteristic.setValue()</code>，已废弃）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>characteristic</td><td>BluetoothGattCharacteristic</td><td>目标特征值</td></tr>
+      <tr><td>value</td><td>byte[]</td><td>要写入的原始字节，长度受 MTU−3 限制</td></tr>
+      <tr><td>writeType</td><td>int</td><td><code>WRITE_TYPE_DEFAULT</code>（带响应）或 <code>WRITE_TYPE_NO_RESPONSE</code></td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>int</code></td><td><code>BluetoothStatusCodes.SUCCESS</code>（0）表示已下发；其他值为失败原因（未连接、权限不足、总线忙等）</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val code = gatt.writeCharacteristic(ch, payload, ch.writeType)
+if (code != BluetoothStatusCodes.SUCCESS) onWriteRejected(code)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">setCharacteristicNotification(BluetoothGattCharacteristic, boolean)</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean setCharacteristicNotification (
+        BluetoothGattCharacteristic characteristic, boolean enable)</code></pre>
+    <h5>功能说明</h5>
+    <p>打开/关闭本地的通知接收开关。<b>只做这一步收不到数据</b>，还必须写 CCCD 描述符（<code>0x2902</code>）让远端开始推送。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>characteristic</td><td>BluetoothGattCharacteristic</td><td>需带 <code>PROPERTY_NOTIFY</code> 或 <code>PROPERTY_INDICATE</code></td></tr>
+      <tr><td>enable</td><td>boolean</td><td><code>true</code> 开启，<code>false</code> 关闭</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>false</code> 表示本地开关设置失败（通常是未连接或特征值不存在）</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">gatt.setCharacteristicNotification(ch, true)
+gatt.writeDescriptor(ch.getDescriptor(CCCD), BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">writeDescriptor(BluetoothGattDescriptor, byte[])</span>
+    <span class="badge api">API 33</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public int writeDescriptor (BluetoothGattDescriptor descriptor, byte[] value)</code></pre>
+    <h5>功能说明</h5>
+    <p>写描述符。最典型的用途就是写 CCCD 开启通知/指示。API 33 前用无参版本配合 <code>descriptor.setValue()</code>（已废弃）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>descriptor</td><td>BluetoothGattDescriptor</td><td>描述符对象</td></tr>
+      <tr><td>value</td><td>byte[]</td><td>通知用 <code>{0x01,0x00}</code>，指示用 <code>{0x02,0x00}</code>，关闭用 <code>{0x00,0x00}</code></td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>int</code></td><td><code>SUCCESS</code>（0）表示已下发；结果异步回到 <code>onDescriptorWrite</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val desc = ch.getDescriptor(CCCD) ?: return
+gatt.writeDescriptor(desc, BluetoothGattDescriptor.ENABLE_INDICATION_VALUE)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">requestMtu(int)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean requestMtu (int mtu)</code></pre>
+    <h5>功能说明</h5>
+    <p>协商 MTU。默认 23 字节（可用负载 20 字节），协商后单包可传更多数据，写入大帧前必须调用。结果在 <code>onMtuChanged</code> 返回<b>实际生效值</b>（可能小于请求值）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>mtu</td><td>int</td><td>请求值，Android 上限 517；常用 247</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示请求已发出</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">gatt.requestMtu(247)
+// 回调里用实际值规划分片
+override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+    val payload = mtu - 3    // ATT 头占 3 字节
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">readRemoteRssi()</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+    <span class="badge rt">异步</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean readRemoteRssi ()</code></pre>
+    <h5>功能说明</h5>
+    <p>读取当前连接信号强度，结果在 <code>onReadRemoteRssi</code> 回调。常用作“靠近设备”判断，但 RSSI 波动大，建议做滑动平均。</p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示请求已发出</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
+    if (status == BluetoothGatt.GATT_SUCCESS) _rssi.value = rssi
+}</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">requestConnectionPriority(int)</span>
+    <span class="badge api">API 21</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void requestConnectionPriority (int connectionPriority)</code></pre>
+    <h5>功能说明</h5>
+    <p>调整连接间隔，在实时性与功耗之间取舍。参数取 <code>CONNECTION_PRIORITY_HIGH</code>（1）/ <code>BALANCED</code>（0）/ <code>LOW_POWER</code>（2）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>connectionPriority</td><td>int</td><td>连接优先级常量</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <p>无（<code>void</code>）。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">disconnect() / close()</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public void disconnect ()
+public void close ()</code></pre>
+    <h5>功能说明</h5>
+    <p><code>disconnect()</code> 主动断开链路，会触发 <code>onConnectionStateChange</code>；<code>close()</code> 释放 GATT 客户端资源。<b>两者都要调，且顺序不能反。</b></p>
+    <h5>参数</h5>
+    <p>无。</p>
+    <h5>返回值</h5>
+    <p>均为 <code>void</code>。</p>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">fun release(gatt: BluetoothGatt?) {
+    runCatching { gatt?.disconnect() }
+    runCatching { gatt?.close() }
+}</code></pre>
+  </div>
+</article>
+
+<h3 id="api-gattcallback">9.9 BluetoothGattCallback</h3>
+<p>所有 GATT 结果都在这里返回。<b>回调运行在 Binder 线程</b>，不能直接改 UI；回调里也不能再同步发下一个 GATT 操作。</p>
+
+<div class="table-wrap">
+<table>
+<tr><th>回调</th><th>触发时机</th><th>关键参数</th></tr>
+<tr><td><code>onConnectionStateChange(gatt, status, newState)</code></td><td>连接/断开</td><td><code>status == GATT_SUCCESS</code> 且 <code>newState == STATE_CONNECTED</code> 才算连上</td></tr>
+<tr><td><code>onServicesDiscovered(gatt, status)</code></td><td>服务发现完成</td><td>之后才能 <code>getServices()</code></td></tr>
+<tr><td><code>onCharacteristicRead(gatt, ch, value, status)</code></td><td>读完成</td><td>API 33+ 直接给 <code>byte[]</code></td></tr>
+<tr><td><code>onCharacteristicWrite(gatt, ch, status)</code></td><td>写完成</td><td>无响应写也会回调，仅表示已发出</td></tr>
+<tr><td><code>onCharacteristicChanged(gatt, ch, value)</code></td><td>收到通知/指示</td><td>API 33+ 新重载，旧重载已废弃</td></tr>
+<tr><td><code>onDescriptorRead / onDescriptorWrite</code></td><td>描述符读写完成</td><td>写 CCCD 后务必等 <code>onDescriptorWrite</code></td></tr>
+<tr><td><code>onMtuChanged(gatt, mtu, status)</code></td><td>MTU 协商完成</td><td><code>mtu</code> 为实际生效值</td></tr>
+<tr><td><code>onReadRemoteRssi(gatt, rssi, status)</code></td><td>RSSI 读取完成</td><td>单位 dBm，近 0 远负</td></tr>
+</table>
+</div>
+
+<pre><code class="language-kotlin">private val gattCallback = object : BluetoothGattCallback() {
+
+    override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+        when {
+            status != BluetoothGatt.GATT_SUCCESS -&gt; onFailed(status)      // 133 等错误
+            newState == BluetoothProfile.STATE_CONNECTED -&gt; g.discoverServices()
+            newState == BluetoothProfile.STATE_DISCONNECTED -&gt; onDisconnected()
+        }
+    }
+
+    override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+        if (status == BluetoothGatt.GATT_SUCCESS) onReady(g)
+    }
+
+    override fun onCharacteristicChanged(
+        g: BluetoothGatt,
+        ch: BluetoothGattCharacteristic,
+        value: ByteArray
+    ) {
+        onFrame(ch.uuid, value)   // 交给 FrameParser，别在这里做解析
+    }
+}</code></pre>
+
+<div class="note">
+  <p><b>线程模型：</b>回调在 Binder 线程池执行，同一连接的回调是串行的。把数据丢给协程（<code>_frames.tryEmit(bytes)</code>）再在主线程消费，可以避免在主线程做解析导致的卡顿。</p>
+</div>
+
+<h3 id="api-characteristic">9.10 BluetoothGattCharacteristic / BluetoothGattDescriptor</h3>
+
+<div class="table-wrap">
+<table>
+<tr><th>属性常量</th><th>值</th><th>含义</th></tr>
+<tr><td><code>PROPERTY_READ</code></td><td>0x02</td><td>可读</td></tr>
+<tr><td><code>PROPERTY_WRITE_NO_RESPONSE</code></td><td>0x04</td><td>可写，无响应</td></tr>
+<tr><td><code>PROPERTY_WRITE</code></td><td>0x08</td><td>可写，带响应</td></tr>
+<tr><td><code>PROPERTY_NOTIFY</code></td><td>0x10</td><td>可通知（无需确认，吞吐高）</td></tr>
+<tr><td><code>PROPERTY_INDICATE</code></td><td>0x20</td><td>可指示（需确认，可靠但慢）</td></tr>
+</table>
+</div>
+
+<div class="table-wrap">
+<table>
+<tr><th>描述符</th><th>UUID</th><th>用途</th></tr>
+<tr><td>CCCD（客户端特征配置）</td><td><code>00002902-0000-1000-8000-00805F9B34FB</code></td><td>开启/关闭通知与指示</td></tr>
+<tr><td>用户描述</td><td><code>00002901-…</code></td><td>人类可读的名称</td></tr>
+<tr><td>呈现格式</td><td><code>00002904-…</code></td><td>数据类型、单位</td></tr>
+</table>
+</div>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">getUuid() / getProperties() / getValue()</span>
+    <span class="badge api">API 18</span>
+    <span class="badge dep">getValue 在 API 33 废弃</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public UUID getUuid ()
+public int getProperties ()
+public byte[] getValue ()</code></pre>
+    <h5>功能说明</h5>
+    <p>读取特征值的 UUID、属性位与上一次缓存的值。<code>getValue()</code> 返回的是旧数据，API 33 起应改用回调里的 <code>byte[]</code> 参数。</p>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>UUID</code></td><td>特征值 UUID，128 位格式</td></tr>
+      <tr><td><code>int</code></td><td>属性位掩码，用按位与判断能力</td></tr>
+      <tr><td><code>byte[]</code></td><td>最近一次的值；未读过时为 <code>null</code></td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val canNotify = ch.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
+val canWrite  = ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0</code></pre>
+  </div>
+</article>
+
+<h3 id="api-gattserver">9.11 BluetoothGattServer</h3>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">addService(BluetoothGattService)</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean addService (BluetoothGattService service)</code></pre>
+    <h5>功能说明</h5>
+    <p>把本地服务注册进 GATT Server，中心设备连接后才能发现它。服务必须在广播前注册好。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>service</td><td>BluetoothGattService</td><td>已包含特征值的服务对象</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示注册成功</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">val server = manager.openGattServer(ctx, serverCallback)
+server.addService(BluetoothGattService(SERVICE_UUID, SERVICE_TYPE_PRIMARY).apply {
+    addCharacteristic(txChar)
+})</code></pre>
+  </div>
+</article>
+
+<article class="api">
+  <div class="api-head">
+    <span class="api-name">notifyCharacteristicChanged(BluetoothDevice, BluetoothGattCharacteristic, boolean)</span>
+    <span class="badge api">API 18</span>
+    <span class="badge perm">BLUETOOTH_CONNECT</span>
+  </div>
+  <div class="api-body">
+    <pre><code class="language-java">public boolean notifyCharacteristicChanged (
+        BluetoothDevice device,
+        BluetoothGattCharacteristic characteristic,
+        boolean confirm)</code></pre>
+    <h5>功能说明</h5>
+    <p>作为外设主动向中心设备推送数据。<code>confirm=false</code> 走通知（快），<code>true</code> 走指示（可靠）。</p>
+    <h5>参数</h5>
+    <div class="table-wrap"><table>
+      <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+      <tr><td>device</td><td>BluetoothDevice</td><td>目标中心设备</td></tr>
+      <tr><td>characteristic</td><td>BluetoothGattCharacteristic</td><td>带 NOTIFY / INDICATE 属性的特征值</td></tr>
+      <tr><td>confirm</td><td>boolean</td><td><code>true</code> 用指示，<code>false</code> 用通知</td></tr>
+    </table></div>
+    <h5>返回值</h5>
+    <div class="table-wrap"><table>
+      <tr><th>类型</th><th>说明</th></tr>
+      <tr><td><code>boolean</code></td><td><code>true</code> 表示推送已提交</td></tr>
+    </table></div>
+    <h5>示例</h5>
+    <pre><code class="language-kotlin">server.notifyCharacteristicChanged(central, txChar, false)</code></pre>
+  </div>
+</article>
+
+<h2 id="faq"><span class="num">10</span>版本适配与常见问题</h2>
+
+<h3>10.1 版本差异</h3>
+<div class="table-wrap">
+<table>
+<tr><th>系统版本</th><th>关键变化</th><th>应对</th></tr>
+<tr><td>Android 4.3 / API 18</td><td>引入 BLE（GATT）</td><td>BLE 功能的最低门槛</td></tr>
+<tr><td>Android 5.0 / API 21</td><td>新增 <code>BluetoothLeScanner</code>、<code>requestMtu</code>、连接优先级</td><td>扫描一律用 Scanner，弃用旧 API</td></tr>
+<tr><td>Android 8.0 / API 26</td><td>后台执行限制</td><td>长时扫描放到前台服务里</td></tr>
+<tr><td>Android 12 / API 31</td><td>权限拆分为 SCAN / CONNECT / ADVERTISE；<code>getDefaultAdapter</code> 废弃</td><td>运行时申请新权限，改用 <code>BluetoothManager</code></td></tr>
+<tr><td>Android 13 / API 33</td><td><code>enable()/disable()</code> 废弃；<code>setValue()/getValue()</code> 废弃；新增带 <code>byte[]</code> 的回调重载</td><td>走系统弹窗开蓝牙；写值用新重载</td></tr>
+<tr><td>Android 14 / API 34</td><td>前台服务必须声明类型</td><td><code>foregroundServiceType="connectedDevice"</code> + <code>FOREGROUND_SERVICE_CONNECTED_DEVICE</code></td></tr>
+</table>
+</div>
+
+<h3>10.2 常见问题速查</h3>
+<div class="table-wrap">
+<table>
+<tr><th>现象</th><th>常见原因</th><th>处理</th></tr>
+<tr><td>连接回调 <code>status = 133</code></td><td>GATT 内部错误：设备已连、未配对、信号差、上次连接未 <code>close()</code></td><td>先 <code>gatt.close()</code> 再重连；降低并发；避开扫描</td></tr>
+<tr><td><code>readCharacteristic</code> 返回 <code>false</code></td><td>上一个 GATT 操作未回调完</td><td>用 <code>Mutex</code> 串行化，等回调后再发下一个</td></tr>
+<tr><td>订阅了但收不到通知</td><td>只调了 <code>setCharacteristicNotification</code>，没写 CCCD；或写 CCCD 后没等 <code>onDescriptorWrite</code></td><td>补写 CCCD，并在 <code>onDescriptorWrite</code> 里再确认</td></tr>
+<tr><td>扫描不到设备</td><td>权限缺失、蓝牙关闭、设备已被连走、过滤器太严</td><td>逐步去掉 filter 验证；确认 <code>BLUETOOTH_SCAN</code> 已授予</td></tr>
+<tr><td>拿不到设备名</td><td><code>scanRecord.deviceName</code> 为空，或缺少 <code>BLUETOOTH_CONNECT</code></td><td>连上后读 GAP 服务 <code>0x1800</code> 的 <code>0x2A00</code></td></tr>
+<tr><td>写入大包失败</td><td>超过 MTU−3</td><td>先 <code>requestMtu(247)</code>，按实际 MTU 分片</td></tr>
+<tr><td>断开后立刻重连失败</td><td>旧 <code>BluetoothGatt</code> 未释放，句柄耗尽</td><td><code>disconnect()</code> + <code>close()</code>，延时 200~500 ms 再连</td></tr>
+<tr><td>UUID 对不上</td><td>16 位 UUID 与 128 位写法混用</td><td>16 位 <code>0xFFE0</code> 展开为 <code>0000FFE0-0000-1000-8000-00805F9B34FB</code></td></tr>
+</table>
+</div>
+
+<div class="tip">
+  <p><b>排查顺序（省时间的版本）：</b>权限 → 蓝牙开关 → 扫描能否看到 → 连接回调 status → 服务发现 → 属性位 → 读写返回值 → 回调 status。90% 的“连不上/读不到”都能在前三步定位。</p>
+</div>
+
+<h2 id="harmony"><span class="num">11</span>与 HarmonyOS 对照</h2>
+<p class="lead">如果你是从 ArkTS 的 <code>@ohos.bluetooth</code> 迁到 Android，下面这张表能覆盖大部分常用能力。</p>
+
+<div class="table-wrap">
+<table>
+<tr><th>能力</th><th>HarmonyOS（@ohos.bluetooth）</th><th>Android</th></tr>
+<tr><td>获取适配器</td><td><code>bluetooth.getDefaultBluetoothInstance()</code></td><td><code>BluetoothManager.getAdapter()</code></td></tr>
+<tr><td>BLE 扫描</td><td><code>ble.startBLEScan(filters)</code> + <code>on('BLEDeviceFind')</code></td><td><code>BluetoothLeScanner.startScan()</code> + <code>onScanResult</code></td></tr>
+<tr><td>创建 GATT 客户端</td><td><code>ble.createGattClientDevice(addr)</code></td><td><code>BluetoothDevice.connectGatt()</code></td></tr>
+<tr><td>连接</td><td><code>client.connect()</code></td><td>由 <code>connectGatt</code> 直接发起，无独立 connect</td></tr>
+<tr><td>服务发现</td><td><code>client.getServices()</code></td><td><code>gatt.discoverServices()</code> + 回调</td></tr>
+<tr><td>读特征值</td><td><code>client.readCharacteristicValue(ch)</code></td><td><code>gatt.readCharacteristic(ch)</code></td></tr>
+<tr><td>写特征值</td><td><code>client.writeCharacteristicValue(ch, value, type)</code></td><td><code>gatt.writeCharacteristic(ch, value, type)</code></td></tr>
+<tr><td>订阅通知</td><td><code>client.setNotifyCharacteristicChanged(ch, true)</code></td><td><code>setCharacteristicNotification</code> + 写 CCCD</td></tr>
+<tr><td>接收通知</td><td><code>on('BLECharacteristicChange')</code></td><td><code>onCharacteristicChanged</code></td></tr>
+<tr><td>配对</td><td><code>connection.pairDevice(addr)</code></td><td><code>BluetoothDevice.createBond()</code></td></tr>
+<tr><td>已配对列表</td><td><code>connection.getPairedDevices()</code></td><td><code>BluetoothAdapter.getBondedDevices()</code></td></tr>
+</table>
+</div>
+
+<div class="note">
+  <p><b>最大差异：</b>HarmonyOS 把“连接”和“GATT 客户端”拆成两步（先 <code>create</code> 再 <code>connect</code>），Android 的 <code>connectGatt</code> 一步完成并且需要 4 个参数；鸿蒙的订阅是一个方法，Android 必须手动写 CCCD。迁移时这两处最容易写错。</p>
+</div>
+
+<h2 id="refs"><span class="num">12</span>参考资料</h2>
+<ul>
+  <li><a href="https://developer.android.com/reference/android/bluetooth/package-summary" target="_blank" rel="noopener">android.bluetooth 包参考（官方，英文）</a></li>
+  <li><a href="https://developer.android.com/reference/android/bluetooth/BluetoothGatt" target="_blank" rel="noopener">BluetoothGatt API 参考</a></li>
+  <li><a href="https://developer.android.google.cn/develop/connectivity/bluetooth?hl=zh-cn" target="_blank" rel="noopener">使用蓝牙（官方中文指南）</a></li>
+  <li><a href="https://developer.android.com/guide/topics/connectivity/bluetooth-le" target="_blank" rel="noopener">BLE 概览（官方指南）</a></li>
+  <li><a href="https://github.com/android/connectivity-samples" target="_blank" rel="noopener">android/connectivity-samples（官方示例）</a></li>
+  <li><a href="https://developer.android.com/develop/background-work/services/fgs/service-types" target="_blank" rel="noopener">前台服务类型（Android 14 适配）</a></li>
+</ul>
+
+<footer>
+  <p>本文档随 DeviceKit 工程维护 · 路径 <code>docs/09-蓝牙开发参考/</code> · 示例代码与 <code>docs/08-DeviceKit-开发实施/code/06-BleManager.kt</code> 保持一致。</p>
+  <p>接口原型与版本信息核对自 Android 官方 API Reference；若与实际 SDK 有出入，以 <code>compileSdk 37</code> 的 SDK 源码为准。</p>
+</footer>
+
+</main>
+</div>
+
+<button id="totop" title="回到顶部">↑</button>
+
+<script>
+(function () {
+  // ---- 极简 Kotlin/Java/XML 高亮（无外部依赖，离线可用）----
+  var RE = /(\/\/[^\n]*)|(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|(@[A-Za-z_]\w*)|(\b(?:val|var|fun|class|object|interface|enum|data|sealed|if|else|when|for|while|do|return|null|true|false|this|super|import|package|as|is|in|out|override|private|public|internal|protected|open|abstract|const|lateinit|suspend|companion|init|by|try|catch|finally|throw|typealias|inline|reified|operator|infix|where|it)\b)|(\b\d+(?:\.\d+)?[fFlL]?\b)/g;
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(code) {
+    return code.replace(RE, function (m, com1, com2, str1, str2, anno, kw, num) {
+      if (com1 || com2) return '<span class="c">' + m + '</span>';
+      if (str1 || str2) return '<span class="s">' + m + '</span>';
+      if (anno) return '<span class="a">' + m + '</span>';
+      if (kw) return '<span class="k">' + m + '</span>';
+      if (num) return '<span class="n">' + m + '</span>';
+      return m;
+    });
+  }
+
+  document.querySelectorAll('pre code').forEach(function (el) {
+    if (el.parentElement.classList.contains('diagram')) return;
+    el.innerHTML = highlight(escapeHtml(el.textContent));
+  });
+
+  // ---- 侧边栏滚动高亮 ----
+  var links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+  var targets = links.map(function (a) {
+    return document.querySelector(a.getAttribute('href'));
+  });
+
+  function refresh() {
+    var y = window.scrollY + 120;
+    var active = 0;
+    for (var i = 0; i < targets.length; i++) {
+      if (targets[i] && targets[i].offsetTop <= y) active = i;
+    }
+    links.forEach(function (a, i) { a.classList.toggle('active', i === active); });
+    document.getElementById('totop').classList.toggle('show', window.scrollY > 600);
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  refresh();
+
+  // ---- 目录筛选 ----
+  var filter = document.getElementById('filter');
+  filter.addEventListener('input', function () {
+    var q = filter.value.trim().toLowerCase();
+    links.forEach(function (a) {
+      a.style.display = (!q || a.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+    });
+  });
+
+  document.getElementById('totop').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+<script>document.getElementById('faq').scrollIntoView();</script></body>
+</html>

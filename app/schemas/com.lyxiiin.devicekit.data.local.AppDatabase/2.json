@@ -1,0 +1,95 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "014803bbe964df98958fe72e6cee29da",
+    "entities": [
+      {
+        "tableName": "ble_device",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`address` TEXT NOT NULL, `name` TEXT, `alias` TEXT, `isFavorite` INTEGER NOT NULL, `lastConnectedAt` INTEGER, `connectCount` INTEGER NOT NULL, `lastMtu` INTEGER, `lastServiceUuid` TEXT, `lastCharacteristicUuid` TEXT, `protocolTemplateId` TEXT, `serviceUuids` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`address`))",
+        "fields": [
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "alias",
+            "columnName": "alias",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "isFavorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastConnectedAt",
+            "columnName": "lastConnectedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "connectCount",
+            "columnName": "connectCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMtu",
+            "columnName": "lastMtu",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastServiceUuid",
+            "columnName": "lastServiceUuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastCharacteristicUuid",
+            "columnName": "lastCharacteristicUuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "protocolTemplateId",
+            "columnName": "protocolTemplateId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serviceUuids",
+            "columnName": "serviceUuids",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "address"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '014803bbe964df98958fe72e6cee29da')"
+    ]
+  }
+}
