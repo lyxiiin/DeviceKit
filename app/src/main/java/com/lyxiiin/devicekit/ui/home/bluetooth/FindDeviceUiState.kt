@@ -50,9 +50,9 @@ internal fun DiscoveredDevice.toUiItem(): DeviceUiItem = DeviceUiItem(
 data class FindDevicesUiState(
     /** 是否正在扫描。为 true 时界面显示进度圈而不是刷新按钮。 */
     val isScanning: Boolean = false,
-    /** 扫描到的新设备（按地址去重后）。 */
+    /** 扫描到的新设备（按地址去重，已应用搜索设置里的过滤条件）。 */
     val devices: List<DeviceUiItem> = emptyList(),
-    /** 系统里已经配对过的设备。 */
+    /** 系统里已经配对过的设备（同样已应用过滤条件）。 */
     val pairedDevices: List<DeviceUiItem> = emptyList(),
     /** 扫描失败时的提示，例如蓝牙被关闭。 */
     val errorMessage: String? = null,

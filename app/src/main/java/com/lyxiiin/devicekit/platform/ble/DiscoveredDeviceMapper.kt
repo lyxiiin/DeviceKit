@@ -36,6 +36,8 @@ internal fun ScanResult.toDiscoveredDevice(): DiscoveredDevice = DiscoveredDevic
     name = device.name,
     address = device.address,
     bondState = device.bondState.toBondState(),
+    // 回调来自 BLE 扫描，结果一定是 BLE 设备
+    isBle = true,
     // 扫描响应（ScanRecord）里的 Service UUID：服务端广播时放入，客户端据此识别设备
     advertisedServiceUuids = scanRecord?.serviceUuids.orEmpty().map { it.uuid },
     rssi = rssi,
@@ -62,7 +64,12 @@ internal fun BluetoothDevice.toDiscoveredDevice(): DiscoveredDevice = Discovered
     name = name,
     address = address,
     bondState = bondState.toBondState(),
+    isBle = isBleSupported(),
 )
+
+@SuppressLint("MissingPermission")
+private fun BluetoothDevice.isBleSupported(): Boolean =
+    type == BluetoothDevice.DEVICE_TYPE_LE || type == BluetoothDevice.DEVICE_TYPE_DUAL
 
 private fun Int.toBondState(): BondState = when (this) {
     BluetoothDevice.BOND_BONDED -> BondState.BONDED

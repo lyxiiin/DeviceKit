@@ -9,6 +9,8 @@ data class DiscoveredDevice(
     val address: String,
     /** 配对（bond）状态。 */
     val bondState: BondState = BondState.NONE,
+    /** 设备是否支持 BLE；仅支持经典蓝牙的设备为 false。 */
+    val isBle: Boolean,
     /**
      * 扫描响应里广播的 Service UUID 列表。
      * 已配对但不在广播状态的设备没有这部分信息，为空列表。

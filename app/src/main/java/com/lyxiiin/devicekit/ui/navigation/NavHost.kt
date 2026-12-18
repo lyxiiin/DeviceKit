@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import com.lyxiiin.devicekit.ui.home.HomeScreenRoute
 import com.lyxiiin.devicekit.ui.home.bluetooth.BluetoothScreenRoute
 import com.lyxiiin.devicekit.ui.home.bluetooth.BluetoothSearchScreenRoute
+import com.lyxiiin.devicekit.ui.home.bluetooth.BluetoothSearchSettingRoute
 import com.lyxiiin.devicekit.ui.permission.BluetoothPermissionState
 
 @Composable
@@ -41,6 +42,17 @@ fun NavHost(
 
         composable<BtSRoute> {
             BluetoothSearchScreenRoute(
+                onBack = {
+                    navController.popBackStack()
+                },
+                pushToSearchSetting = {
+                    navController.navigate(BtSSRoute)
+                }
+            )
+        }
+
+        composable<BtSSRoute> {
+            BluetoothSearchSettingRoute(
                 onBack = {
                     navController.popBackStack()
                 }

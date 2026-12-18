@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lyxiiin.devicekit.R
 import com.lyxiiin.devicekit.domain.model.BondState
 import com.lyxiiin.devicekit.ui.components.AppTopBar
+import com.lyxiiin.devicekit.ui.components.TopBarAction
 import com.lyxiiin.devicekit.ui.theme.DeviceKitTheme
 import com.lyxiiin.devicekit.ui.theme.MonoTextStyle
 
@@ -53,7 +54,8 @@ import com.lyxiiin.devicekit.ui.theme.MonoTextStyle
 fun BluetoothSearchScreenRoute(
     onBack: () -> Unit,
     viewModel: BluetoothViewModel = hiltViewModel(),
-){
+    pushToSearchSetting: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -62,40 +64,52 @@ fun BluetoothSearchScreenRoute(
     DisposableEffect(Unit) {
         onDispose { viewModel.stopScan() }
     }
-    BluetoothSearchScreen(uiState = uiState, onBack = onBack)
+    BluetoothSearchScreen(
+        uiState = uiState,
+        onBack = onBack,
+        pushToSearchSetting = pushToSearchSetting
+    )
 }
 
 @Composable
 fun BluetoothSearchScreen(
     uiState: FindDevicesUiState,
     modifier: Modifier = Modifier,
-    onBack:() -> Unit,
-){
+    onBack: () -> Unit,
+    pushToSearchSetting: () -> Unit,
+) {
     Scaffold(
         topBar = {
             AppTopBar(
                 title = "搜索设备",
                 onBack = onBack,
                 actionsContent = {
-                    if(uiState.isScanning){
+                    if (uiState.isScanning) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
                             strokeWidth = 2.dp,
                         )
-                    }else{
+                    } else {
                         null
                     }
-                }
+                },
+                actions = listOf(
+                    TopBarAction(
+                        icon = R.drawable.ic_more_vert,
+                        contentDescription = "搜索设置",
+                        onClick = pushToSearchSetting,
+                    )
+                )
             )
         }
 
-    ){ innerPadding ->
+    ) { innerPadding ->
         LazyColumn(
             modifier = modifier.fillMaxSize(),
             contentPadding = innerPadding,   // 列表可滚到栏下方，最后一项停在栏上沿
 //            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ){
-            itemsIndexed(uiState.devices){index,dev ->
+        ) {
+            itemsIndexed(uiState.devices) { index, dev ->
                 DeviceInfo(
                     deviceInfo = dev,
                     onClick = {
@@ -156,7 +170,7 @@ fun DeviceInfo(
     deviceInfo: DeviceUiItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
-){
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 

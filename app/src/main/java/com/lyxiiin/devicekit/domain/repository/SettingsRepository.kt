@@ -12,4 +12,16 @@ interface SettingsRepository {
     suspend fun setBluetoothScan(value: Boolean)
     suspend fun setBluetoothConnect(value: Boolean)
     suspend fun setBluetoothAdvertise(value: Boolean)
+
+    // 蓝牙搜索设置
+    val bluetoothOnlyNamed: Flow<Boolean>
+    val bluetoothBLEOnly: Flow<Boolean>
+    val bluetoothSearchPeriodSeconds: Flow<Long>
+    val bluetoothLoopSearch: Flow<Boolean>
+
+    suspend fun setBluetoothOnlyNamed(value: Boolean)
+    suspend fun setBluetoothBLEOnly(value: Boolean)
+    suspend fun setBluetoothSearchPeriodSeconds(value: Long)
+    suspend fun setBluetoothLoopSearch(value: Boolean)
+
 }

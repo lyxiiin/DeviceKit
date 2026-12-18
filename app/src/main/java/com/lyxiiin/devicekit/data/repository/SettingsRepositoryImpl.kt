@@ -45,4 +45,45 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
+    override val bluetoothOnlyNamed: Flow<Boolean> =
+        dataStore.data.map { it[SettingsKeys.BLUETOOTH_ONLY_NAMED] ?: false }
+
+    override val bluetoothBLEOnly: Flow<Boolean> =
+        dataStore.data.map { it[SettingsKeys.BLUETOOTH_BLE_ONLY] ?: false }
+
+    override val bluetoothSearchPeriodSeconds: Flow<Long> =
+        dataStore.data.map {
+            it[SettingsKeys.BLUETOOTH_SEARCH_PERIOD_SECONDS] ?: DEFAULT_SEARCH_PERIOD_SECONDS
+        }
+
+    override val bluetoothLoopSearch: Flow<Boolean> =
+        dataStore.data.map { it[SettingsKeys.BLUETOOTH_LOOP_SEARCH] ?: false }
+
+    override suspend fun setBluetoothOnlyNamed(value: Boolean) {
+        dataStore.edit {
+            it[SettingsKeys.BLUETOOTH_ONLY_NAMED] = value
+        }
+    }
+
+    override suspend fun setBluetoothBLEOnly(value: Boolean) {
+        dataStore.edit {
+            it[SettingsKeys.BLUETOOTH_BLE_ONLY] = value
+        }
+    }
+
+    override suspend fun setBluetoothSearchPeriodSeconds(value: Long) {
+        dataStore.edit {
+            it[SettingsKeys.BLUETOOTH_SEARCH_PERIOD_SECONDS] = value
+        }
+    }
+
+    override suspend fun setBluetoothLoopSearch(value: Boolean) {
+        dataStore.edit {
+            it[SettingsKeys.BLUETOOTH_LOOP_SEARCH] = value
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_SEARCH_PERIOD_SECONDS = 15_000L
+    }
 }

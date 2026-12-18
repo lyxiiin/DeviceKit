@@ -10,3 +10,6 @@ data object BtRoute
 
 @Serializable
 data object BtSRoute
+
+@Serializable
+data object BtSSRoute
